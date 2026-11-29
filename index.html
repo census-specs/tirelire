@@ -866,6 +866,30 @@ body.has-shared .hub-grid{flex:1 1 0;min-height:270px;}
 body.has-shared .hub-btn{min-height:76px;}
 @media (max-height:760px){body.has-shared .hub-grid{min-height:0;}body.has-shared .hub-btn{min-height:58px;}body.has-shared .hub-ic{width:28px;height:28px;}body.has-shared .hub .wg-card{height:204px;}}
 @media (max-height:670px){body.has-shared .hub-btn{min-height:44px;padding:5px 9px;gap:2px;}body.has-shared .hub-ic{width:24px;height:24px;border-radius:8px;}body.has-shared .hub-ic svg{width:15px;height:15px;}body.has-shared .hub-lbl{font-size:12px;}body.has-shared .hub-sub{font-size:10.5px;}body.has-shared .hub .wg-card{height:194px;}body.has-shared .hub-wide{padding:4px 12px;}body.has-shared .hub-wide .hub-ic{width:26px;height:26px;}}
+
+/* v4.3 suivi des charges */
+.ct-card{background:var(--input-bg);border-radius:18px;padding:14px;margin-bottom:14px;}
+.ct-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}.ct-head b{font-size:14px;}.ct-head span{font-size:12px;color:var(--muted);font-weight:600;}
+.ct-gauge{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 8px;}.ct-gauge i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#F59E0B,#2E7D52);transition:width .7s cubic-bezier(.2,.8,.2,1);}
+.ct-gauge.full i{background:linear-gradient(90deg,#2E7D52,#4A9B6E);}
+.ct-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--muted);}.ct-line b{color:var(--ink);font-size:20px;letter-spacing:-.4px;}
+.ct-tags{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.ct-tag{font-size:12px;font-weight:750;padding:5px 10px;border-radius:99px;}.ct-tag.ok{background:var(--mint-100);color:var(--forest-700);}.ct-tag.td{background:#FFF1D6;color:#B45309;}
+[data-theme="dark"] .ct-tag.td{background:rgba(245,158,11,.18);color:#FBBF24;}
+.ct-sec{font-size:12px;font-weight:750;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:14px 2px 8px;}
+.ct-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px;-webkit-tap-highlight-color:transparent;}
+.ct-row:active{transform:scale(.985);}
+.ct-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--mint-100);color:var(--forest-700);}
+.ct-row.todo .ct-ic{background:#FFF1D6;color:#B45309;}.ct-row.partial .ct-ic{background:#FFF1D6;color:#B45309;}
+[data-theme="dark"] .ct-row.todo .ct-ic,[data-theme="dark"] .ct-row.partial .ct-ic{background:rgba(245,158,11,.18);color:#FBBF24;}
+.ct-mid{flex:1;min-width:0;display:block;}.ct-nm{display:block;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ct-sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;font-weight:600;}.ct-row.todo .ct-sub,.ct-row.partial .ct-sub{color:#B45309;}
+[data-theme="dark"] .ct-row.todo .ct-sub,[data-theme="dark"] .ct-row.partial .ct-sub{color:#FBBF24;}
+.ct-mini{display:block;height:5px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden;}.ct-mini i{display:block;height:100%;background:#F59E0B;border-radius:99px;}
+.ct-go{font-size:12px;font-weight:800;color:var(--forest-500);flex:none;}
+.ct-row.done{padding:8px 12px;}.ct-row.done .ct-nm{font-weight:600;font-size:13.5px;}.ct-row.done{cursor:default;}
+.ct-note{font-size:11.5px;color:var(--muted);margin:4px 2px 0;line-height:1.4;}
+.settle-info{background:var(--input-bg);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.6;color:var(--muted);}.settle-info b{color:var(--ink);}
 </style>
 </head>
 <body>
@@ -1170,7 +1194,19 @@ body.has-shared .hub-btn{min-height:76px;}
 <div class="sheet" id="chargesSheet">
   <div class="grabber"></div>
   <h2>Charges fixes</h2>
+  <div id="chargesTrack"></div>
   <div id="chargesTab"><div id="chargesList"></div><button class="btn-primary btn-block" id="addChargeBtn" style="margin-top:14px;">+ Ajouter une charge</button></div>
+</div>
+
+<div class="sheet" id="settleSheet" style="z-index:66;">
+  <div class="grabber"></div>
+  <h2 id="stTitle">Gérer la charge</h2>
+  <div class="settle-info" id="stInfo"></div>
+  <div class="amount-wrap"><input id="stAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off"><span>FCFA</span></div>
+  <div class="chips" id="stChips"></div>
+  <div class="cash-hint" id="stHint"></div>
+  <div id="stWarn"></div>
+  <button class="btn-primary btn-block" id="stGo">Régler cette charge</button>
 </div>
 
 <div class="sheet" id="cashSheet">
@@ -1732,6 +1768,7 @@ function closeSheet(id){const s=document.getElementById(id);if(s)s.classList.rem
 function closeAllSheets(){document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'));document.querySelectorAll('.mini-sheet.open').forEach(s=>s.classList.remove('open'));const b=document.getElementById('backdrop');if(b)b.classList.remove('open');}
 
 function renderChargesList(){
+  try{renderChargesTrack();}catch(e){console.error(e);}
   const el=document.getElementById('chargesList');if(!el)return;
   if(state.charges.length===0){el.innerHTML='<div class="empty-mini">Aucune charge configurée.<br>Ajoutez vos charges fixes (loyer, eau, transport...) pour les déduire automatiquement de votre paie.</div>';return;}
   el.innerHTML=state.charges.map(c=>'<div class="charge-item" data-charge-id="'+c.id+'"><div class="charge-icon">'+iconSvg(c.icon,20)+'</div><div class="charge-info"><div class="charge-name">'+esc(c.name)+(catLabelOf(c.categoryId)?' <span class="charge-cat">'+esc(catLabelOf(c.categoryId))+'</span>':'')+'</div><div class="charge-amount">'+money(c.amount)+' / mois</div></div><div class="charge-actions"><button data-action="edit" data-id="'+c.id+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="danger" data-action="delete" data-id="'+c.id+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.8A1.3 1.3 0 0 1 9.8 3.5h4.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M5.5 6.5 6.5 20a1.5 1.5 0 0 0 1.5 1.4h8a1.5 1.5 0 0 0 1.5-1.4l1-13.5"/></svg></button></div></div>').join('');
@@ -1850,11 +1887,95 @@ async function savePayroll(){
   projectAllocations.forEach(a=>{const p=getProject(a.projectId);if(p){const before=balance(p);const t={id:uid(),amount:a.amount,note:'Paie du '+dateLabel,date:now,contributorId:null,payrollId:prId};p.transactions.push(t);linkTxToCash(p,t);celebrateProgress(p,before);}});
   chargeAllocations.forEach(a=>{const c=state.charges.find(x=>x.id===a.chargeId);addCash({kind:'charge',amount:-a.amount,date:now,note:a.name,payrollId:prId,chargeId:a.chargeId,categoryId:c?c.categoryId:null});});
   entry.managed=true;entry.payrollId=prId;
-  state.payrolls.unshift({id:prId,date:entry.date,salary,chargeAllocations,projectAllocations,totalCharges:chargeTotal,totalProjects:projectTotal,reste,cashId:entry.id});
+  const chargePlan=state.charges.filter(c=>Number(c.amount)>0).map(c=>({chargeId:c.id,name:c.name,planned:Math.round(Number(c.amount))}));
+  state.payrolls.unshift({id:prId,date:entry.date,salary,chargeAllocations,chargePlan,projectAllocations,totalCharges:chargeTotal,totalProjects:projectTotal,reste,cashId:entry.id});
   save();closeAllSheets();renderList();buzz([15,30,25]);
-  showToast('Paie répartie · Reste en caisse : '+money(reste));
+  const tdn=chargesTodoCount();
+  showToast(tdn?'Paie répartie · '+tdn+' charge'+(tdn>1?'s':'')+' à gérer · Caisse : '+money(reste):'Paie répartie · Reste en caisse : '+money(reste));
 }
 
+/* ═══════ v4.3 : suivi des charges de la dernière paie ═══════ */
+function lastPayroll(){return state.payrolls[0]||null;}
+function payrollChargeStatus(pr){
+  if(!pr)return null;
+  const legacy=!Array.isArray(pr.chargePlan);
+  const plan=legacy?state.charges.filter(c=>Number(c.amount)>0).map(c=>({chargeId:c.id,name:c.name,planned:Math.round(Number(c.amount))})):pr.chargePlan;
+  const paidMap={};(pr.chargeAllocations||[]).forEach(a=>{paidMap[a.chargeId]=(paidMap[a.chargeId]||0)+(Number(a.amount)||0);});
+  let planned=0,done=0;
+  const items=plan.filter(x=>Number(x.planned)>0).map(x=>{
+    const c=state.charges.find(k=>k.id===x.chargeId),pl=Math.round(Number(x.planned)),paid=Math.round(paidMap[x.chargeId]||0),rest=Math.max(0,pl-paid);
+    planned+=pl;done+=Math.min(paid,pl);
+    return {chargeId:x.chargeId,name:c?c.name:x.name,icon:c?c.icon:'card',planned:pl,paid,rest,st:rest===0?'done':(paid>0?'partial':'todo')};
+  });
+  return {pr,legacy,items,planned,done,pct:planned?Math.round(done/planned*100):0,todo:items.filter(i=>i.rest>0).length,okN:items.filter(i=>i.rest===0).length};
+}
+function chargesTodoCount(){const st=payrollChargeStatus(lastPayroll());return st?st.todo:0;}
+function renderChargesTrack(){
+  const el=document.getElementById('chargesTrack');if(!el)return;
+  const st=payrollChargeStatus(lastPayroll());
+  if(!st||!st.items.length){el.innerHTML='';return;}
+  const d=new Date(st.pr.date),ds=isNaN(d)?'':d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  let h='<div class="ct-card"><div class="ct-head"><b>Charges de la dernière paie</b><span>'+esc(ds)+'</span></div>'
+   +'<div class="ct-gauge'+(st.pct>=100?' full':'')+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+st.pct+'"><i style="width:'+st.pct+'%"></i></div>'
+   +'<div class="ct-line"><b>'+st.pct+' % gérées</b><span>'+fmt(st.done)+' / '+fmt(st.planned)+' FCFA</span></div>'
+   +'<div class="ct-tags">'+(st.okN?'<span class="ct-tag ok">✓ '+st.okN+' gérée'+(st.okN>1?'s':'')+'</span>':'')+(st.todo?'<span class="ct-tag td">● '+st.todo+' à gérer</span>':'<span class="ct-tag ok">Tout est géré 🎉</span>')+'</div></div>';
+  const todo=st.items.filter(i=>i.rest>0).sort((a,b)=>b.rest-a.rest),done=st.items.filter(i=>i.rest===0);
+  if(todo.length){
+    h+='<div class="ct-sec">À gérer · touchez pour régler</div>';
+    todo.forEach(i=>{
+      h+='<button type="button" class="ct-row '+i.st+'" data-settle="'+esc(i.chargeId)+'"><span class="ct-ic">'+iconSvg(i.icon,18)+'</span><span class="ct-mid"><span class="ct-nm">'+esc(i.name)+'</span><span class="ct-sub">'
+       +(i.st==='partial'?fmt(i.paid)+' F au lieu de '+fmt(i.planned)+' F prévus · reste '+fmt(i.rest)+' F':'Non gérée · '+fmt(i.planned)+' F prévus')+'</span>'
+       +(i.st==='partial'?'<span class="ct-mini"><i style="width:'+Math.round(i.paid/i.planned*100)+'%"></i></span>':'')+'</span><span class="ct-go">Gérer ›</span></button>';
+    });
+  }
+  if(done.length){
+    h+='<div class="ct-sec">Gérées</div>';
+    done.forEach(i=>{h+='<div class="ct-row done"><span class="ct-ic">'+iconSvg(i.icon,16)+'</span><span class="ct-mid"><span class="ct-nm">'+esc(i.name)+'</span></span><span class="ct-sub" style="margin:0">'+fmt(i.paid)+' F ✓</span></div>';});
+  }
+  if(st.legacy)h+='<div class="ct-note">Cette paie date d\'avant le suivi : le « prévu » est estimé d\'après vos charges actuelles.</div>';
+  h+='<div class="ct-sec">Mes charges fixes</div>';
+  el.innerHTML=h;
+}
+var settleCtx=null;
+function openSettle(chargeId){
+  const pr=lastPayroll(),st=payrollChargeStatus(pr);if(!st)return;
+  const it=st.items.find(x=>x.chargeId===chargeId);if(!it||it.rest<=0)return;
+  settleCtx={prId:pr.id,chargeId,rest:it.rest,name:it.name};
+  document.getElementById('stTitle').textContent='Gérer : '+it.name;
+  document.getElementById('stInfo').innerHTML='Prévu : <b>'+money(it.planned)+'</b><br>Déjà géré : <b>'+money(it.paid)+'</b><br>Reste à gérer : <b>'+money(it.rest)+'</b>';
+  const cash=cashBalance();
+  document.getElementById('stAmount').value=fmt(Math.max(0,Math.min(it.rest,cash)));
+  const ch=document.getElementById('stChips');
+  ch.innerHTML='<button type="button" class="chip" data-stamt="'+it.rest+'">Tout le reste</button>'+(it.rest>=2?'<button type="button" class="chip" data-stamt="'+Math.round(it.rest/2)+'">La moitié</button>':'');
+  updateSettle();openSheet('settleSheet');
+}
+function updateSettle(){
+  if(!settleCtx)return;
+  const amt=parseAmount(document.getElementById('stAmount').value),cash=cashBalance(),rest=settleCtx.rest;
+  let w='';
+  if(amt>rest)w='Le montant dépasse le reste à gérer ('+money(rest)+').';
+  else if(amt>cash)w='La caisse ne contient que '+money(cash)+'. Réglez une partie maintenant, le reste restera à gérer.';
+  else if(cash<=0)w='La caisse est vide.';
+  document.getElementById('stWarn').innerHTML=w?'<div class="payroll-warning">'+w+'</div>':'';
+  document.getElementById('stHint').textContent=amt>0&&amt<=rest&&amt<=cash?('Caisse après règlement : '+money(cash-amt)+(amt<rest?' · il restera '+money(rest-amt)+' à gérer':'')):'Caisse actuelle : '+money(cash);
+  document.getElementById('stGo').disabled=!(amt>0&&amt<=rest&&amt<=cash);
+}
+function saveSettle(){
+  if(!settleCtx)return;
+  const pr=state.payrolls.find(x=>x.id===settleCtx.prId);if(!pr){closeSheet('settleSheet');return;}
+  const amt=Math.round(parseAmount(document.getElementById('stAmount').value));
+  if(!(amt>0)||amt>settleCtx.rest||amt>cashBalance()){updateSettle();return;}
+  const c=state.charges.find(x=>x.id===settleCtx.chargeId);
+  addCash({kind:'charge',amount:-amt,date:new Date().toISOString(),note:settleCtx.name+' (complément de paie)',payrollId:pr.id,chargeId:settleCtx.chargeId,categoryId:c?c.categoryId:null});
+  if(!Array.isArray(pr.chargeAllocations))pr.chargeAllocations=[];
+  const a=pr.chargeAllocations.find(x=>x.chargeId===settleCtx.chargeId);
+  if(a)a.amount=(Number(a.amount)||0)+amt;else pr.chargeAllocations.push({chargeId:settleCtx.chargeId,name:settleCtx.name,amount:amt});
+  pr.totalCharges=(Number(pr.totalCharges)||0)+amt;pr.reste=(Number(pr.reste)||0)-amt;
+  if(!Array.isArray(pr.chargePlan))pr.chargePlan=payrollChargeStatus(pr).items.map(i=>({chargeId:i.chargeId,name:i.name,planned:i.planned}));
+  save();closeSheet('settleSheet');renderChargesTrack();try{renderList();renderHub();}catch(e){}
+  const left=settleCtx.rest-amt;buzz([12,30,18]);
+  showToast(left>0?'Réglé · il reste '+money(left)+' à gérer':'Charge gérée ✓');settleCtx=null;
+}
 function openChargesSheet(){renderChargesList();openSheet('chargesSheet');}
 
 function renderColorGrid(){document.getElementById('colorGrid').innerHTML=PROJECT_COLORS.map(c=>'<button type="button" class="color-opt'+(c===selectedColor?' sel':'')+'" data-color="'+c+'" style="background:'+c+'"></button>').join('');}
@@ -3060,8 +3181,9 @@ function initLongPress(){
 }
 
 /* ═══════ v3.0 : NOUVEAUTÉS, À PROPOS, SPLASH À LA REPRISE ═══════ */
-const APP_VERSION='4.2';
+const APP_VERSION='4.3';
 const CHANGELOG=[
+  {v:'4.3',t:'Suivi des charges',i:[['n','Écran Charges : jauge du pourcentage de charges gérées avec la dernière paie, charges gérées et à gérer'],['n','Touchez une charge à gérer pour la régler en tenant compte de la caisse'],['n','Charge réglée partiellement (ex. 10 000 F au lieu de 25 000 F) : le reste à gérer reste affiché'],['n','Tuile Charges de l\'accueil : nombre de charges à gérer']]},
   {v:'4.2',t:'Versements Mobile Money',i:[['n','Participants : numéros MTN/Orange du projet visibles dans l\'app, puis « J\'ai versé » avec l\'ID de transaction'],['n','Créateur : liste des versements à valider ou refuser (avec motif), pastille sur l\'accueil'],['n','Un versement validé entre dans votre caisse puis dans le projet, sans double comptage'],['n','Page publique : contributions validées par membre']]},
   {v:'4.1',t:'Projets partagés',i:[['n','Partagez un projet : un lien personnalisé et un QR code mènent à une page publique qui montre l\'avancement'],['n','Choisissez vos comptes Mobile Money (MTN, Orange) : visibles seulement par les participants'],['n','« Participer » depuis le lien ajoute le projet à vos projets partagés (compte requis)'],['n','Nouvelle tuile « Projets partagés » sur l\'accueil (visible une fois la synchronisation en ligne configurée)']]},
   {v:'4.0',t:'Comptes et synchronisation',i:[['n','Créez un compte (e-mail + nom d\'utilisateur) et retrouvez vos projets sur tous vos appareils'],['n','Vos données actuelles sont conservées : envoyées sur le compte, ou fusionnées si le compte en contient déjà'],['n','Synchronisation automatique, utilisable hors ligne, avec copie de sécurité restaurable']]},
@@ -3388,7 +3510,7 @@ function backupDue(){
 function hubSubs(){
   const n=activeProjects().length,nd=doneProjects().length,pp=pendingPaies().length;
   return {projects:n===0?'Aucun':(n===1?'1 en cours':n+' en cours'),done:nd===0?'Aucun':String(nd),new:'Créer',cash:money(cashBalance()),
-    pay:pp>0?(pp===1?'1 à répartir':pp+' à répartir'):'Aucune paie',charges:state.charges.length+(state.charges.length>1?' charges':' charge'),
+    pay:pp>0?(pp===1?'1 à répartir':pp+' à répartir'):'Aucune paie',charges:chargesTodoCount()>0?chargesTodoCount()+' à gérer':state.charges.length+(state.charges.length>1?' charges':' charge'),
     paies:state.payrolls.length+(state.payrolls.length>1?' paies':' paie'),backup:backupDue()?'À faire':'À jour',settings:'Thème, PIN…'};
 }
 function renderHub(){
@@ -4608,6 +4730,7 @@ function renderPaiesScreen(){
       details+='<div class="ph-row heading">Projets</div>';
       pr.projectAllocations.forEach(a=>{details+='<div class="ph-row"><span class="lbl">'+esc(a.name)+'</span><span class="val">−'+fmt(a.amount)+'</span></div>';});
     }
+    {const st=payrollChargeStatus(pr);if(st)st.items.filter(i=>i.rest>0).forEach(i=>{details+='<div class="ph-row"><span class="lbl" style="color:var(--danger)">À gérer : '+esc(i.name)+'</span><span class="val" style="color:var(--danger)">reste '+fmt(i.rest)+'</span></div>';});}
     details+='<div class="ph-row heading">Bilan</div>';
     details+='<div class="ph-row"><span class="lbl">Salaire reçu</span><span class="val">'+money(pr.salary)+'</span></div>';
     details+='<div class="ph-row"><span class="lbl">Total charges</span><span class="val">−'+fmt(pr.totalCharges)+'</span></div>';
@@ -4752,6 +4875,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('chargesBtn').addEventListener('click',()=>openChargesSheet('charges'));
 
   document.getElementById('addChargeBtn').addEventListener('click',()=>openChargeSheet(null));
+  document.getElementById('chargesTrack').addEventListener('click',e=>{const b=e.target.closest('[data-settle]');if(b)openSettle(b.dataset.settle);});
+  document.getElementById('stAmount').addEventListener('input',updateSettle);
+  document.getElementById('stChips').addEventListener('click',e=>{const b=e.target.closest('[data-stamt]');if(b){document.getElementById('stAmount').value=fmt(Number(b.dataset.stamt));updateSettle();}});
+  document.getElementById('stGo').addEventListener('click',saveSettle);
   document.getElementById('chargesList').addEventListener('click',e=>{
     const btn=e.target.closest('[data-action]');if(!btn)return;
     const id=btn.dataset.id;

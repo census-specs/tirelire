@@ -6,7 +6,7 @@
 
 Application mobile d'épargne par projets, en FCFA — gratuite, privée et utilisable hors ligne.
 
-![Version](https://img.shields.io/badge/version-4.2-2E7D52?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-4.3-2E7D52?style=for-the-badge)
 ![PWA](https://img.shields.io/badge/PWA-installable-123B27?style=for-the-badge)
 ![Hors ligne](https://img.shields.io/badge/hors%20ligne-oui-4A9B6E?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-sans%20d%C3%A9pendance-BDE9CD?style=for-the-badge&labelColor=123B27)
@@ -207,6 +207,7 @@ Un workflow **GitHub Actions** construit un APK installable (enveloppe [Capacito
 
 | Version | Nouveautés |
 |---|---|
+| **4.3** | 📊 Suivi des charges : jauge de gestion de la dernière paie, charges gérées / à gérer, règlement (partiel ou total) depuis l'écran Charges en tenant compte de la caisse |
 | **4.2** | 💸 Versements Mobile Money : numéros visibles aux participants, déclaration avec ID de transaction, validation/refus par le créateur, crédit automatique caisse → projet, contributions par membre sur la page publique |
 | **4.1** | 🤝 Projets partagés : lien personnalisé + QR code, page publique du projet, « Participer », comptes Mobile Money (MTN/Orange), tuile sur l'accueil |
 | **4.0** | ☁️ Comptes (e-mail + nom d'utilisateur) et synchronisation Supabase · fusion sans perte · copie de sécurité · script SQL fourni (`supabase/`) |
