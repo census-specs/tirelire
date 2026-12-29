@@ -901,6 +901,24 @@ body.has-shared .hub-btn{min-height:76px;}
 .undo-bar.show{transform:translate(-50%,0);opacity:1;pointer-events:auto;}
 .undo-bar button{background:rgba(255,255,255,.16);color:inherit;border-radius:10px;padding:9px 14px;font-weight:800;font-size:13.5px;flex:none;}
 .pin-msg{min-height:20px;margin-top:10px;font-size:13px;font-weight:650;color:#FCA5A5;text-align:center;}
+
+/* v4.5 rappel mensuel + relevé */
+.hub-month{display:none;flex-direction:column;gap:2px;text-align:left;width:100%;margin:0 0 10px;padding:10px 14px;border-radius:16px;background:#FEF3C7;color:#78350F;border:1px solid rgba(217,119,6,.28);font-size:12px;}
+.hub-month b{font-size:13px;}
+[data-theme="dark"] .hub-month{background:#3A2A0B;color:#FDE68A;}
+.month-banner{background:#FEF3C7;border:1px solid rgba(217,119,6,.28);border-radius:var(--radius);padding:12px 10px 12px 13px;margin-bottom:16px;display:none;align-items:center;gap:10px;color:#78350F;}
+[data-theme="dark"] .month-banner{background:#3A2A0B;color:#FDE68A;border-color:rgba(253,230,138,.2);}
+.month-banner .mb-ic{width:38px;height:38px;border-radius:12px;background:rgba(217,119,6,.18);display:grid;place-items:center;flex:none;}
+.month-banner .mb-main{flex:1;min-width:0;}.month-banner .mb-t{font-size:13px;font-weight:750;letter-spacing:-.2px;}.month-banner .mb-s{font-size:12px;opacity:.85;margin-top:2px;line-height:1.35;}
+.month-banner .mb-skip{background:none;border:none;color:inherit;text-decoration:underline;font-size:11.5px;padding:4px 0 0;opacity:.8;}
+.month-banner .mb-go{padding:9px 13px;border-radius:11px;background:#D97706;color:#fff;font-size:12.5px;font-weight:700;flex:none;}
+.month-banner .mb-x{width:30px;height:30px;border-radius:9px;background:none;color:inherit;display:grid;place-items:center;flex:none;}
+.charge-due{font-size:11.5px;font-weight:650;color:var(--muted);margin-top:2px;}
+.period-chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px;}
+.period-chips button{padding:9px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px;color:var(--ink);}
+.period-chips button.sel{background:var(--forest-500);color:#fff;border-color:transparent;}
+.stat-sum{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px;}
+.remind-day{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:13px;}
 </style>
 </head>
 <body>
@@ -1025,6 +1043,7 @@ body.has-shared .hub-btn{min-height:76px;}
 <section class="hub" id="hub" aria-label="Accueil">
   <button type="button" class="sr-pill" id="srPill" aria-label="Rechercher"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><span>Rechercher dans Tirelire…</span></button>
   <div class="wg" id="wg" style="display:none"><div class="wg-track" id="wgTrack"></div><div class="wg-dots" id="wgDots"></div></div>
+  <button type="button" class="hub-month" id="hubMonth" style="display:none"><b id="hmT"></b><span id="hmS"></span></button>
   <nav class="hub-grid" id="hubGrid" aria-label="Menu principal"></nav>
   <button type="button" class="hub-wide" id="hubShared" style="display:none"><span class="hub-ic" style="background:rgba(14,116,144,.14);color:#0E7490"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.8"/><path d="M15 15.5a5 5 0 0 1 6 4.5"/></svg></span><span class="hw-t"><span class="hub-lbl">Projets partagés</span><span class="hub-sub" id="hubSharedSub">Lien, QR code et participants</span></span><svg class="hw-go" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   <button type="button" class="hub-foot" id="hubFoot" aria-label="À propos de Tirelire">Tirelire · Version <span id="hubVer"></span><span id="hubCloud"></span></button>
@@ -1058,6 +1077,12 @@ body.has-shared .hub-btn{min-height:76px;}
       <div class="month-card-val" id="monthVal">0 FCFA</div>
       <div class="month-card-sub" id="monthSub"></div>
     </div>
+  </div>
+  <div class="month-banner" id="monthBanner">
+    <div class="mb-ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
+    <div class="mb-main"><div class="mb-t" id="mbTitle"></div><div class="mb-s" id="mbSub"></div><button class="mb-skip" id="mbSkip" type="button">Ignorer ce mois</button></div>
+    <button class="mb-go" id="mbGo" type="button">Gérer</button>
+    <button class="mb-x" id="mbLater" type="button" aria-label="Me le rappeler demain"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div class="backup-banner" id="backupBanner" style="display:none">
     <div class="bb-icon"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.5 7.5 9 4.3-1.5 7.5-4.5 7.5-9V6Z"/></svg></div>
@@ -1268,8 +1293,10 @@ body.has-shared .hub-btn{min-height:76px;}
   <div class="setting-item" style="display:none;" id="cloudItem">
     <div style="flex:1;min-width:0;"><div class="setting-label">Compte &amp; synchronisation</div><div class="setting-desc" id="cloudDesc"></div><div class="cloud-st" id="cloudSt"></div><div class="export-row" id="cloudBtns" style="margin-top:10px;"></div></div>
   </div>
+  <div class="setting-item"><div><div class="setting-label">Rappel de début de mois</div><div class="setting-desc">Pense à gérer la paie et les charges à échéance</div></div><div style="display:flex;align-items:center;gap:10px;"><select class="remind-day" id="remindDay" aria-label="Jour du rappel"></select><div class="switch" id="remindToggle" role="switch" aria-checked="true" tabindex="0"></div></div></div>
   <div class="setting-item" style="display:block;">
     <div class="setting-label" style="margin-bottom:10px;">Exporter / Importer</div>
+    <div class="export-row" style="margin-bottom:10px;"><button class="export-btn" id="openStatement" style="background:var(--forest-500);color:#fff;border:none;">Relevé PDF / CSV</button></div>
     <div class="export-row"><button class="export-btn" id="exportCsv">Exporter CSV</button><button class="export-btn" id="exportJson">Exporter JSON</button></div>
     <div class="setting-item" style="display:block;"><button class="export-btn" id="aboutBtn" style="display:flex;align-items:center;justify-content:center;gap:8px;">ℹ️ À propos de Tirelire</button></div>
     <div class="export-row" style="margin-top:10px;"><button class="export-btn" id="importJson">Importer JSON</button><button class="export-btn danger" id="resetAll">Tout effacer</button></div>
@@ -1294,10 +1321,18 @@ body.has-shared .hub-btn{min-height:76px;}
   <div class="export-row"><button class="export-btn" id="pinCancel">Annuler</button><button class="export-btn" id="pinConfirm" style="background:var(--forest-500);color:#fff;border:none;">Valider</button></div>
 </div>
 
+<div class="mini-sheet" id="statSheet">
+  <h3>Relevé</h3>
+  <div class="period-chips" id="statPeriod"><button type="button" data-p="month" class="sel">Ce mois</button><button type="button" data-p="3m">3 mois</button><button type="button" data-p="year">Cette année</button><button type="button" data-p="all">Tout</button></div>
+  <div class="stat-sum" id="statSum"></div>
+  <div class="export-row"><button class="export-btn" id="statPdf" style="background:var(--forest-500);color:#fff;border:none;">PDF (imprimer)</button><button class="export-btn" id="statCsv">CSV</button></div>
+  <div class="export-row" style="margin-top:8px;"><button class="export-btn" id="statClose">Fermer</button></div>
+</div>
 <div class="mini-sheet" id="chargeSheet">
   <h3 id="chargeSheetTitle">Ajouter une charge</h3>
   <div class="field"><label for="chargeName">Nom</label><input id="chargeName" type="text" maxlength="30" placeholder="Ex : Loyer"></div>
   <div class="field"><label for="chargeAmount">Montant mensuel (FCFA)</label><input id="chargeAmount" type="text" inputmode="numeric" placeholder="50 000"></div>
+  <div class="field"><label for="chargeDue">Jour d'échéance (facultatif)</label><input id="chargeDue" type="text" inputmode="numeric" maxlength="2" placeholder="Ex : 5 (le 5 de chaque mois)"></div>
   <div class="field"><label>Icône</label><div class="charge-icon-picker" id="chargeIconPicker"></div></div>
   <div class="field"><label>Catégorie</label><div class="cat-picker" id="chargeCatPicker"></div></div>
   <div class="export-row"><button class="export-btn" id="chargeCancel">Annuler</button><button class="export-btn" id="chargeConfirm" style="background:var(--forest-500);color:#fff;border:none;">Enregistrer</button></div>
@@ -1539,7 +1574,8 @@ function challengeInfo(p){
 }
 function safeIso(v){const d=new Date(v);return(v&&!isNaN(d.getTime())&&Math.abs(d.getTime())<8.64e15)?d.toISOString():new Date().toISOString();}
 function normalizeProject(p){return {id:p.id||uid(),name:p.name||'Projet',icon:p.icon||'bag',color:p.color||'#2E7D52',goal:Number(p.goal)||0,deadline:p.deadline||null,reminder:p.reminder||'off',lastReminder:p.lastReminder||0,shared:!!p.shared,cloud:(p.cloud&&p.cloud.id)?{id:String(p.cloud.id),slug:String(p.cloud.slug||''),applied:Array.isArray(p.cloud.applied)?p.cloud.applied.slice(-500).map(String):[]}:null,participants:Array.isArray(p.participants)?p.participants:[],challenge:migrateChallenge(p.challenge,p.created),transactions:Array.isArray(p.transactions)?p.transactions.map(t=>({id:t.id||uid(),amount:Number(t.amount)||0,note:t.note||'',date:safeIso(t.date),contributorId:t.contributorId||null,payrollId:t.payrollId||null,categoryId:resolveCat(t.categoryId,t.categoryLabel),realization:!!t.realization,transferId:t.transferId||null,transferName:t.transferName||'',cashId:t.cashId||null,challengeIdx:(t.challengeIdx==null||isNaN(Number(t.challengeIdx)))?null:Math.floor(Number(t.challengeIdx))})):[],realized:normalizeRealized(p.realized),tagId:p.tagId||null,_tagLabel:p.tagLabel||'',created:p.created||Date.now()};}
-function normalizeCharge(c){return {id:c.id||uid(),name:c.name||'Charge',amount:Number(c.amount)||0,icon:c.icon||'card',categoryId:resolveCat(c.categoryId,c.categoryLabel),created:c.created||Date.now()};}
+function normalizeCharge(c){return {id:c.id||uid(),name:c.name||'Charge',amount:Number(c.amount)||0,icon:c.icon||'card',categoryId:resolveCat(c.categoryId,c.categoryLabel),created:c.created||Date.now(),dueDay:dueOf(c.dueDay)};}
+function dueOf(v){const n=Math.round(Number(v));return n>=1&&n<=31?n:0;}
 const CASH_KINDS=['in','spend','project','charge'];
 function normalizeCash(e){
   e=e||{};
@@ -1829,7 +1865,7 @@ function renderChargesList(){
   try{renderChargesTrack();}catch(e){console.error(e);}
   const el=document.getElementById('chargesList');if(!el)return;
   if(state.charges.length===0){el.innerHTML='<div class="empty-mini">Aucune charge configurée.<br>Ajoutez vos charges fixes (loyer, eau, transport...) pour les déduire automatiquement de votre paie.</div>';return;}
-  el.innerHTML=state.charges.map(c=>'<div class="charge-item" data-charge-id="'+c.id+'"><div class="charge-icon">'+iconSvg(c.icon,20)+'</div><div class="charge-info"><div class="charge-name">'+esc(c.name)+(catLabelOf(c.categoryId)?' <span class="charge-cat">'+esc(catLabelOf(c.categoryId))+'</span>':'')+'</div><div class="charge-amount">'+money(c.amount)+' / mois</div></div><div class="charge-actions"><button data-action="edit" data-id="'+c.id+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="danger" data-action="delete" data-id="'+c.id+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.8A1.3 1.3 0 0 1 9.8 3.5h4.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M5.5 6.5 6.5 20a1.5 1.5 0 0 0 1.5 1.4h8a1.5 1.5 0 0 0 1.5-1.4l1-13.5"/></svg></button></div></div>').join('');
+  el.innerHTML=state.charges.map(c=>'<div class="charge-item" data-charge-id="'+c.id+'"><div class="charge-icon">'+iconSvg(c.icon,20)+'</div><div class="charge-info"><div class="charge-name">'+esc(c.name)+(catLabelOf(c.categoryId)?' <span class="charge-cat">'+esc(catLabelOf(c.categoryId))+'</span>':'')+'</div><div class="charge-amount">'+money(c.amount)+' / mois</div>'+(c.dueDay?'<div class="charge-due">Échéance : le '+c.dueDay+' de chaque mois</div>':'')+'</div><div class="charge-actions"><button data-action="edit" data-id="'+c.id+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="danger" data-action="delete" data-id="'+c.id+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.8A1.3 1.3 0 0 1 9.8 3.5h4.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M5.5 6.5 6.5 20a1.5 1.5 0 0 0 1.5 1.4h8a1.5 1.5 0 0 0 1.5-1.4l1-13.5"/></svg></button></div></div>').join('');
 }
 function renderChargeIconPicker(){
   const el=document.getElementById('chargeIconPicker');if(!el)return;
@@ -1837,8 +1873,8 @@ function renderChargeIconPicker(){
 }
 function openChargeSheet(id){
   editingChargeId=id||null;
-  if(id){const c=state.charges.find(x=>x.id===id);if(!c)return;document.getElementById('chargeSheetTitle').textContent='Modifier la charge';document.getElementById('chargeName').value=c.name;document.getElementById('chargeAmount').value=fmt(c.amount);chargeIcon=c.icon;chargeCategoryId=c.categoryId&&catById(c.categoryId)?c.categoryId:'logement';}
-  else{document.getElementById('chargeSheetTitle').textContent='Ajouter une charge';document.getElementById('chargeName').value='';document.getElementById('chargeAmount').value='';chargeIcon='card';chargeCategoryId='logement';}
+  if(id){const c=state.charges.find(x=>x.id===id);if(!c)return;document.getElementById('chargeSheetTitle').textContent='Modifier la charge';document.getElementById('chargeName').value=c.name;document.getElementById('chargeAmount').value=fmt(c.amount);document.getElementById('chargeDue').value=c.dueDay?String(c.dueDay):'';chargeIcon=c.icon;chargeCategoryId=c.categoryId&&catById(c.categoryId)?c.categoryId:'logement';}
+  else{document.getElementById('chargeSheetTitle').textContent='Ajouter une charge';document.getElementById('chargeName').value='';document.getElementById('chargeAmount').value='';document.getElementById('chargeDue').value='';chargeIcon='card';chargeCategoryId='logement';}
   renderChargeIconPicker();
   const ccp=document.getElementById('chargeCatPicker');
   if(ccp)ccp.innerHTML=categoryPicker(CATEGORIES,chargeCategoryId);
@@ -1851,8 +1887,9 @@ function saveCharge(){
   const amount=parseAmount(document.getElementById('chargeAmount').value);
   if(!name){const i=document.getElementById('chargeName');i.style.borderColor='var(--danger)';setTimeout(()=>i.style.borderColor='',1500);return;}
   if(amount<=0){const i=document.getElementById('chargeAmount');i.style.borderColor='var(--danger)';setTimeout(()=>i.style.borderColor='',1500);return;}
-  if(editingChargeId){const c=state.charges.find(x=>x.id===editingChargeId);if(c){c.name=name;c.amount=amount;c.icon=chargeIcon;c.categoryId=chargeCategoryId;}}
-  else state.charges.push({id:uid(),name,amount,icon:chargeIcon,categoryId:chargeCategoryId,created:Date.now()});
+  const dueDay=dueOf(document.getElementById('chargeDue').value);
+  if(editingChargeId){const c=state.charges.find(x=>x.id===editingChargeId);if(c){c.name=name;c.amount=amount;c.icon=chargeIcon;c.categoryId=chargeCategoryId;c.dueDay=dueDay;}}
+  else state.charges.push({id:uid(),name,amount,icon:chargeIcon,categoryId:chargeCategoryId,created:Date.now(),dueDay});
   save();buzz(20);closeAllSheets();renderChargesList();renderList();
   showToast(editingChargeId?'Charge modifiée':'Charge ajoutée');
 }
@@ -2704,7 +2741,7 @@ function renderHomeStats(){
     else if(diff<0)sub.innerHTML='<span class="trend down">▼</span>−'+fmt(Math.abs(diff))+' FCFA vs mois dernier';
     else sub.innerHTML='<span class="trend up">•</span>Stable par rapport au mois dernier';
   } else mc.style.display='none';
-  updateBackupBanner();
+  updateBackupBanner();try{updateMonthBanner();}catch(e){}
 }
 function fmtAgo(ts){const days=Math.max(0,Math.floor((Date.now()-ts)/86400000));return days>1?(days+' jours'):'environ un jour';}
 function updateBackupBanner(){
@@ -3258,8 +3295,9 @@ function initLongPress(){
 }
 
 /* ═══════ v3.0 : NOUVEAUTÉS, À PROPOS, SPLASH À LA REPRISE ═══════ */
-const APP_VERSION='4.4';
+const APP_VERSION='4.5';
 const CHANGELOG=[
+ {v:'4.5',t:'Rappels & relevé',i:[['n','Jour d\'échéance sur chaque charge (« le 5 de chaque mois »)'],['n','Rappel de début de mois : bannière + pastille sur « Gérer la paie » quand la paie du mois n\'est pas répartie ou qu\'une charge arrive à échéance'],['n','Réglages : activer le rappel et choisir le jour (1 à 28), « Plus tard » ou « Ignorer ce mois »'],['n','Relevé PDF (impression) et CSV par période : ce mois, 3 mois, année, tout'],['f','Le CSV du relevé s\'ouvre directement dans Excel (séparateur point-virgule)']]},
   {v:'4.4',t:'Robustesse et sécurité',i:[['n','Alerte claire si l\'enregistrement échoue (stockage plein ou bloqué), avec export immédiat'],['n','Message d\'erreur avec export des données au lieu d\'un écran figé'],['n','Annuler après une suppression (projet, charge, paie, tag, mouvement, ligne de caisse)'],['n','Code PIN : blocage temporaire après 5 essais ratés'],['n','Protection renforcée du site (CSP) et icône Android adaptative'],['f','Droits de la base en ligne resserrés (script 04)']]},
   {v:'4.3',t:'Suivi des charges',i:[['n','Écran Charges : jauge du pourcentage de charges gérées avec la dernière paie, charges gérées et à gérer'],['n','Touchez une charge à gérer pour la régler en tenant compte de la caisse'],['n','Charge réglée partiellement (ex. 10 000 F au lieu de 25 000 F) : le reste à gérer reste affiché'],['n','Tuile Charges de l\'accueil : nombre de charges à gérer']]},
   {v:'4.2',t:'Versements Mobile Money',i:[['n','Participants : numéros MTN/Orange du projet visibles dans l\'app, puis « J\'ai versé » avec l\'ID de transaction'],['n','Créateur : liste des versements à valider ou refuser (avec motif), pastille sur l\'accueil'],['n','Un versement validé entre dans votre caisse puis dans le projet, sans double comptage'],['n','Page publique : contributions validées par membre']]},
@@ -3601,7 +3639,7 @@ function renderHub(){
   const bk=g.querySelector('[data-hub="backup"]');
   if(bk){const had=bk.querySelector('.hub-dot');if(backupDue()&&!had)bk.insertAdjacentHTML('beforeend','<i class="hub-dot"></i>');else if(!backupDue()&&had)had.remove();}
   const pay=g.querySelector('[data-hub="pay"]');
-  if(pay){const had=pay.querySelector('.hub-dot');if(pendingPaies().length&&!had)pay.insertAdjacentHTML('beforeend','<i class="hub-dot"></i>');else if(!pendingPaies().length&&had)had.remove();}
+  if(pay){const had=pay.querySelector('.hub-dot');const pd=pendingPaies().length||monthDot();if(pd&&!had)pay.insertAdjacentHTML('beforeend','<i class="hub-dot"></i>');else if(!pd&&had)had.remove();}
   const hv=document.getElementById('hubVer');if(hv)hv.textContent=APP_VERSION;
   document.body.classList.toggle('has-shared',cloudOn());
   const hs=document.getElementById('hubShared');
@@ -4622,7 +4660,135 @@ function hubAction(id){
   else if(id==='backup')exportJSON();
   else if(id==='settings')document.getElementById('settingsBtn').click();
 }
+
+
+/* ═══════ v4.5 : RAPPEL DE DÉBUT DE MOIS ═══════ */
+function ymKey(d){return d.getFullYear()+'-'+(d.getMonth()+1);}
+function monthReminder(){
+  const s=state.settings;if(s.monthRemind===false)return null;
+  if(!state.charges.length&&!state.payrolls.length)return null;
+  const now=new Date(),key=ymKey(now);
+  if(s.remindOff===key)return null;
+  if(Number(s.remindLater)&&Date.now()<Number(s.remindLater))return null;
+  const day=Math.min(28,Math.max(1,Number(s.remindDay)||1)),today=now.getDate();
+  const cur=state.payrolls.find(p=>{const d=new Date(p.date);return !isNaN(d)&&ymKey(d)===key;});
+  const hasPay=!!cur;
+  let open=null;
+  if(cur){const st=payrollChargeStatus(cur);open={};st.items.forEach(i=>{if(i.rest>0)open[i.chargeId]=true;});}
+  const due=state.charges.filter(c=>c.dueDay&&Number(c.amount)>0&&c.dueDay<=today+3&&(!open||open[c.id])).sort((a,b)=>a.dueDay-b.dueDay);
+  const late=!hasPay&&today>=day;
+  if(!late&&!due.length)return null;
+  return {hasPay,late,due,pend:pendingPaies().length,key};
+}
+function monthDot(){try{const r=monthReminder();return !!(r&&!r.hasPay);}catch(e){return false;}}
+function updateMonthBanner(){
+  const el=document.getElementById('monthBanner');if(!el)return;
+  const r=monthReminder();
+  const hm=document.getElementById('hubMonth');
+  if(!r){el.style.display='none';if(hm)hm.style.display='none';return;}
+  const mo=new Date().toLocaleDateString('fr-FR',{month:'long'});
+  const dueTxt=r.due.slice(0,3).map(c=>c.name+' (le '+c.dueDay+')').join(', ')+(r.due.length>3?' +'+(r.due.length-3):'');
+  document.getElementById('mbTitle').textContent=r.hasPay?'Charges à échéance':'Nouveau mois : gérez votre paie';
+  let sub=r.hasPay?dueTxt:('Aucune paie répartie en '+mo+(r.pend?' — une paie est en attente dans la caisse.':'.'));
+  if(!r.hasPay&&r.due.length)sub+=' À venir : '+dueTxt+'.';
+  document.getElementById('mbSub').textContent=sub;
+  document.getElementById('mbGo').textContent=r.hasPay?'Voir':'Gérer';
+  el.style.display='flex';
+  if(hm){document.getElementById('hmT').textContent=document.getElementById('mbTitle').textContent;document.getElementById('hmS').textContent=sub+' · Touchez pour gérer';hm.style.display='flex';}
+}
+function initMonthReminder(){
+  const on=b=>{const t=document.getElementById('remindToggle');t.classList.toggle('on',b);t.setAttribute('aria-checked',b?'true':'false');};
+  const sel=document.getElementById('remindDay');
+  sel.innerHTML=Array.from({length:28},(_,i)=>'<option value="'+(i+1)+'">Le '+(i+1)+'</option>').join('');
+  const sync=()=>{on(state.settings.monthRemind!==false);sel.value=String(Math.min(28,Math.max(1,Number(state.settings.remindDay)||1)));};
+  sync();
+  document.getElementById('settingsBtn').addEventListener('click',sync);
+  document.getElementById('remindToggle').addEventListener('click',()=>{state.settings.monthRemind=state.settings.monthRemind===false;save();sync();updateMonthBanner();renderHub();});
+  document.getElementById('remindToggle').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.target.click();}});
+  sel.addEventListener('change',()=>{state.settings.remindDay=Number(sel.value);save();updateMonthBanner();renderHub();});
+  document.getElementById('mbGo').addEventListener('click',()=>{const r=monthReminder();if(r&&!r.hasPay)openPayrollSheet();else openChargesSheet('charges');});
+  document.getElementById('hubMonth').addEventListener('click',()=>document.getElementById('mbGo').click());
+  document.getElementById('mbLater').addEventListener('click',()=>{const t=new Date();t.setHours(24,0,0,0);state.settings.remindLater=t.getTime();save();updateMonthBanner();renderHub();showToast('Rappel demain');});
+  document.getElementById('mbSkip').addEventListener('click',()=>{state.settings.remindOff=ymKey(new Date());save();updateMonthBanner();renderHub();showToast('Rappel ignoré pour ce mois');});
+  updateMonthBanner();
+}
+
+/* ═══════ v4.5 : RELEVÉ PDF / CSV ═══════ */
+let statPeriod='month';
+function statRange(p){
+  const n=new Date();
+  if(p==='month')return {from:new Date(n.getFullYear(),n.getMonth(),1),label:n.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
+  if(p==='3m')return {from:new Date(n.getFullYear(),n.getMonth()-2,1),label:'3 derniers mois'};
+  if(p==='year')return {from:new Date(n.getFullYear(),0,1),label:'Année '+n.getFullYear()};
+  return {from:null,label:'Toutes les opérations'};
+}
+function statData(p){
+  const r=statRange(p),inR=d=>{const x=new Date(d);return !isNaN(x)&&(!r.from||x>=r.from);};
+  const rows=[];
+  state.projects.forEach(pr=>pr.transactions.forEach(t=>{if(!inR(t.date))return;
+    let type=t.amount>0?'Dépôt':'Retrait';if(t.transferId)type=t.amount>0?'Transfert reçu':'Transfert envoyé';else if(t.realization)type='Réalisation';
+    rows.push({date:new Date(t.date),scope:pr.name,type,amount:t.amount,note:t.note||''});}));
+  state.cash.filter(e=>(e.kind!=='project'||!e.txId)&&inR(e.date)).forEach(e=>{
+    const type=e.kind==='in'?'Entrée de caisse':(e.kind==='spend'?'Dépense de caisse':(e.kind==='charge'?'Charge payée':'Retour de projet'));
+    const cat=e.kind==='in'?((sourceById(e.source)||{}).name||''):catLabelOf(e.categoryId);
+    rows.push({date:new Date(e.date),scope:'Caisse',type,amount:e.amount,note:[cat,e.note].filter(Boolean).join(' · '),cash:e.kind});});
+  rows.sort((a,b)=>a.date-b.date);
+  const sum=k=>state.cash.filter(e=>e.kind===k&&inR(e.date)).reduce((a,e)=>a+(Number(e.amount)||0),0);
+  const dep=state.projects.reduce((a,pr)=>a+pr.transactions.filter(t=>inR(t.date)&&t.amount>0&&!t.transferId).reduce((b,t)=>b+t.amount,0),0);
+  return {r,rows,entrees:sum('in'),depenses:sum('spend'),charges:sum('charge'),depots:dep};
+}
+function updateStatSum(){
+  const d=statData(statPeriod);
+  document.getElementById('statSum').innerHTML='<b>'+esc(d.r.label)+'</b><br>'+d.rows.length+' opération'+(d.rows.length>1?'s':'')+' · Entrées '+money(d.entrees)+' · Charges payées '+money(d.charges)+' · Dépenses '+money(d.depenses)+' · Épargné '+money(d.depots);
+}
+function openStatement(){
+  statPeriod='month';
+  document.querySelectorAll('#statPeriod button').forEach(b=>b.classList.toggle('sel',b.dataset.p===statPeriod));
+  updateStatSum();
+  closeAllSheets();
+  document.getElementById('statSheet').classList.add('open');document.getElementById('backdrop').classList.add('open');
+}
+function statCSV(){
+  const d=statData(statPeriod),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  let csv='\ufeffDate;Compte;Type;Montant (FCFA);Note\n';
+  d.rows.forEach(r=>{csv+=[r.date.toISOString().slice(0,10),q(r.scope),q(r.type),Math.round(r.amount),q(r.note)].join(';')+'\n';});
+  csv+='\n'+q('Période')+';'+q(d.r.label)+'\n'+q('Entrées de caisse')+';'+Math.round(d.entrees)+'\n'+q('Charges payées')+';'+Math.round(d.charges)+'\n'+q('Dépenses')+';'+Math.round(d.depenses)+'\n'+q('Épargné dans les projets')+';'+Math.round(d.depots)+'\n';
+  download('releve-tirelire-'+statPeriod+'-'+new Date().toISOString().slice(0,10)+'.csv',csv,'text/csv;charset=utf-8');
+  showToast('Relevé CSV exporté');
+}
+function statHTML(){
+  const d=statData(statPeriod),owner=(state.settings.userName||'');
+  const tr=d.rows.map(r=>'<tr><td>'+r.date.toLocaleDateString('fr-FR')+'</td><td>'+esc(r.scope)+'</td><td>'+esc(r.type)+'</td><td class="n">'+fmt(r.amount)+'</td><td>'+esc(r.note)+'</td></tr>').join('')||'<tr><td colspan="5" style="text-align:center;color:#777">Aucune opération sur cette période.</td></tr>';
+  const proj=state.projects.map(p=>'<tr><td>'+esc(p.name)+'</td><td class="n">'+fmt(balance(p))+'</td><td class="n">'+(p.target?fmt(p.target):'—')+'</td></tr>').join('');
+  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Relevé Tirelire</title><style>'
+   +'body{font:13px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;color:#14231b;margin:28px;}h1{font-size:22px;margin:0;color:#123B27}h2{font-size:14px;margin:22px 0 6px;color:#123B27;border-bottom:2px solid #2E7D52;padding-bottom:3px}'
+   +'.sub{color:#555;margin:2px 0 14px}.kpi{display:flex;gap:10px;flex-wrap:wrap}.kpi div{flex:1;min-width:120px;border:1px solid #cfe3d6;border-radius:10px;padding:8px 10px}.kpi b{display:block;font-size:15px}'
+   +'table{width:100%;border-collapse:collapse;margin-top:6px}th,td{padding:5px 6px;border-bottom:1px solid #e3e8e5;text-align:left;font-size:12px}th{background:#eef6f0}.n{text-align:right;white-space:nowrap}'
+   +'.foot{margin-top:24px;color:#777;font-size:11px}@media print{body{margin:14mm}}</style></head><body>'
+   +'<h1>Tirelire — Relevé</h1><div class="sub">'+esc(d.r.label)+(owner?' · '+esc(owner):'')+' · édité le '+new Date().toLocaleDateString('fr-FR')+'</div>'
+   +'<div class="kpi"><div>Entrées<b>'+money(d.entrees)+'</b></div><div>Charges payées<b>'+money(d.charges)+'</b></div><div>Dépenses<b>'+money(d.depenses)+'</b></div><div>Épargné<b>'+money(d.depots)+'</b></div><div>Caisse actuelle<b>'+money(cashBalance())+'</b></div></div>'
+   +'<h2>Opérations</h2><table><thead><tr><th>Date</th><th>Compte</th><th>Type</th><th class="n">Montant</th><th>Note</th></tr></thead><tbody>'+tr+'</tbody></table>'
+   +(proj?'<h2>Situation des projets</h2><table><thead><tr><th>Projet</th><th class="n">Épargné</th><th class="n">Objectif</th></tr></thead><tbody>'+proj+'</tbody></table>':'')
+   +'<div class="foot">Document généré par Tirelire v'+APP_VERSION+' — montants en FCFA.</div></body></html>';
+}
+function statPdf(){
+  const old=document.getElementById('printFrame');if(old)old.remove();
+  const f=document.createElement('iframe');f.id='printFrame';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  f.srcdoc=statHTML();
+  f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(e){download('releve-tirelire.html',statHTML(),'text/html;charset=utf-8');showToast('Impression indisponible : fichier HTML téléchargé');}};
+  document.body.appendChild(f);
+}
+function initStatement(){
+  document.getElementById('openStatement').addEventListener('click',openStatement);
+  document.getElementById('statPeriod').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;statPeriod=b.dataset.p;document.querySelectorAll('#statPeriod button').forEach(x=>x.classList.toggle('sel',x===b));updateStatSum();});
+  document.getElementById('statCsv').addEventListener('click',statCSV);
+  document.getElementById('statPdf').addEventListener('click',statPdf);
+  document.getElementById('statClose').addEventListener('click',closeAllSheets);
+}
+
 function initHub(){
+  try{initMonthReminder();}catch(e){console.error(e);}
+  try{initStatement();}catch(e){console.error(e);}
   try{initCloud();}catch(e){console.error(e);}
   try{initSearch();}catch(e){console.error(e);}
   try{initShared();}catch(e){console.error(e);}
