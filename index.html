@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="theme-color" content="#123B27">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -890,6 +891,16 @@ body.has-shared .hub-btn{min-height:76px;}
 .ct-row.done{padding:8px 12px;}.ct-row.done .ct-nm{font-weight:600;font-size:13.5px;}.ct-row.done{cursor:default;}
 .ct-note{font-size:11.5px;color:var(--muted);margin:4px 2px 0;line-height:1.4;}
 .settle-info{background:var(--input-bg);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.6;color:var(--muted);}.settle-info b{color:var(--ink);}
+
+/* v4.4 robustesse */
+.alert-bar{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:230;background:#7F1D1D;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px -10px rgba(0,0,0,.55);display:none;font-size:13.5px;line-height:1.4;}
+.alert-bar.show{display:block;animation:toastIn .3s cubic-bezier(.22,1,.36,1);}
+.alert-bar b{display:block;font-size:14px;margin-bottom:2px;}
+.alert-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}.alert-acts button{padding:8px 13px;border-radius:99px;font-weight:750;font-size:13px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);}.alert-acts button.pri{background:#fff;color:#7F1D1D;border-color:#fff;}
+.undo-bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,140px);z-index:215;background:var(--ink);color:var(--card);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);max-width:calc(100% - 28px);opacity:0;pointer-events:none;transition:all .3s cubic-bezier(.22,1,.36,1);}
+.undo-bar.show{transform:translate(-50%,0);opacity:1;pointer-events:auto;}
+.undo-bar button{background:rgba(255,255,255,.16);color:inherit;border-radius:10px;padding:9px 14px;font-weight:800;font-size:13.5px;flex:none;}
+.pin-msg{min-height:20px;margin-top:10px;font-size:13px;font-weight:650;color:#FCA5A5;text-align:center;}
 </style>
 </head>
 <body>
@@ -988,7 +999,7 @@ body.has-shared .hub-btn{min-height:76px;}
   <h1>Tirelire</h1>
   <p class="lock-sub" id="lockSubtitle">Déverrouillez pour accéder à vos projets</p>
   <button class="biometric-btn" id="biometricBtn"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg><span>Déverrouiller avec l'empreinte</span></button>
-  <div class="pin-section" id="pinSection"><div class="pin-dots" id="pinDots"></div><div class="pin-pad" id="pinPad"></div></div>
+  <div class="pin-section" id="pinSection"><div class="pin-dots" id="pinDots"></div><div class="pin-msg" id="pinMsg" aria-live="polite"></div><div class="pin-pad" id="pinPad"></div></div>
 </div>
 
 <!-- APP -->
@@ -1368,6 +1379,8 @@ body.has-shared .hub-btn{min-height:76px;}
 
 <div class="confetti-layer" id="confettiLayer"></div>
 <div class="toast" id="toast"></div>
+<div class="alert-bar" id="alertBar" role="alert"><b id="alertTitle"></b><span id="alertMsg"></span><div class="alert-acts" id="alertActs"></div></div>
+<div class="undo-bar" id="undoBar" role="status"><span id="undoMsg"></span><button type="button" id="undoBtn">Annuler</button></div>
 
 <script src="config.js"></script>
 <script>
@@ -1549,7 +1562,7 @@ function load(){
   fixTags();
   if(state.projects.length>0||state.charges.length>0||state.payrolls.length>0||state.cash.length>0) state.settings.onboardingDone=true;
 }
-function save(){state.settings.lastChange=Date.now();try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}try{if(!applyingCloud)cloudSchedule();}catch(e){}}
+function save(){state.settings.lastChange=Date.now();try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));saveFail(false);}catch(e){saveFail(true);logErr('save: '+(e&&e.name||e));}try{if(!applyingCloud)cloudSchedule();}catch(e){}}
 function getProject(id){return state.projects.find(p=>p.id===id);}
 function activeProjects(){return state.projects.filter(p=>!p.realized);}
 function doneProjects(){return state.projects.filter(p=>!!p.realized);}
@@ -1581,6 +1594,51 @@ function applyTheme(){
   if(document.getElementById('projectList')) renderList();
   if(currentProjectId) renderDetail();
   document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.mode===mode));
+}
+
+/* ═══════ v4.4 : robustesse (alertes, erreurs, annulation) ═══════ */
+var alertKind=null,lastFatal=0;
+function showAlert(kind,title,msg,acts){
+  const bar=document.getElementById('alertBar');if(!bar)return;
+  alertKind=kind;document.getElementById('alertTitle').textContent=title;document.getElementById('alertMsg').textContent=msg;
+  const box=document.getElementById('alertActs');box.innerHTML='';
+  (acts||[]).forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.label;if(a.pri)b.className='pri';b.addEventListener('click',()=>{try{a.fn();}catch(e){}});box.appendChild(b);});
+  bar.classList.add('show');
+}
+function hideAlert(kind){const bar=document.getElementById('alertBar');if(bar&&(!kind||alertKind===kind)){bar.classList.remove('show');alertKind=null;}}
+function alertExport(){try{exportJSON();}catch(e){showToast('Export impossible : '+(e&&e.message||'erreur'));}}
+function saveFail(on){
+  if(on){if(alertKind!=='save')showAlert('save','Enregistrement impossible','Le stockage de ce navigateur est plein ou bloqué : vos dernières saisies ne sont PAS sauvegardées. Exportez vos données maintenant, puis libérez de l\'espace.',[{label:'Exporter mes données',pri:true,fn:alertExport},{label:'Fermer',fn:()=>hideAlert('save')}]);}
+  else hideAlert('save');
+}
+function logErr(m){try{const a=JSON.parse(localStorage.getItem('tirelire.errlog')||'[]');a.push({t:Date.now(),v:(typeof APP_VERSION!=='undefined'?APP_VERSION:'?'),m:String(m).slice(0,300)});localStorage.setItem('tirelire.errlog',JSON.stringify(a.slice(-20)));}catch(e){}}
+function onFatal(m){
+  logErr(m);
+  if(Date.now()-lastFatal<8000)return;lastFatal=Date.now();
+  if(alertKind==='save')return;
+  showAlert('err','Une erreur est survenue','Vos données sont enregistrées. Si l\'écran ne répond plus, exportez-les puis rechargez l\'application.',[{label:'Exporter mes données',pri:true,fn:alertExport},{label:'Recharger',fn:()=>location.reload()},{label:'Fermer',fn:()=>hideAlert('err')}]);
+}
+window.addEventListener('error',function(e){if(!e||!e.message||/ResizeObserver|^Script error/i.test(e.message))return;onFatal(e.message+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno);});
+window.addEventListener('unhandledrejection',function(e){const r=e&&e.reason;if(r&&(r.code==='network'||r.name==='AbortError'||r.name==='NotAllowedError'))return;const m=r&&r.message?r.message:String(r);if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return;onFatal(m);});
+
+var undoSnap=null,undoTimer=null;
+function takeSnap(){try{return JSON.stringify({projects:state.projects,charges:state.charges,payrolls:state.payrolls,cash:state.cash,tags:state.tags});}catch(e){return null;}}
+function offerUndo(msg,snap){
+  const bar=document.getElementById('undoBar');if(!bar||!snap){showToast(msg);return;}
+  undoSnap=snap;document.getElementById('undoMsg').textContent=msg;bar.classList.add('show');
+  clearTimeout(undoTimer);undoTimer=setTimeout(hideUndo,8000);
+}
+function hideUndo(){const b=document.getElementById('undoBar');if(b)b.classList.remove('show');undoSnap=null;clearTimeout(undoTimer);}
+function doUndo(){
+  if(!undoSnap)return;
+  try{
+    const o=JSON.parse(undoSnap);
+    state.projects=o.projects||[];state.charges=o.charges||[];state.payrolls=o.payrolls||[];state.cash=o.cash||[];state.tags=o.tags||[];
+    save();
+    [renderList,renderHub,refreshCash,renderChargesList,renderPaiesScreen,renderTagsSettings].forEach(f=>{try{f();}catch(e){}});
+    try{if(document.getElementById('detailScreen').classList.contains('open'))renderDetail();}catch(e){}
+    hideUndo();buzz(12);showToast('Suppression annulée ✓');
+  }catch(e){hideUndo();showToast('Impossible d\'annuler');}
 }
 function showToast(msg){
   const t=document.getElementById('toast');
@@ -1802,7 +1860,8 @@ async function deleteCharge(id){
   const c=state.charges.find(x=>x.id===id);if(!c)return;
   const r=await askModal({title:'Supprimer la charge',msg:'Supprimer « '+c.name+' » ('+money(c.amount)+' / mois) ?',okLabel:'Supprimer',okTone:'danger'});
   if(!r||!r.ok)return;
-  state.charges=state.charges.filter(x=>x.id!==id);save();renderChargesList();renderList();showToast('Charge supprimée');
+  const snap=takeSnap();
+  state.charges=state.charges.filter(x=>x.id!==id);save();renderChargesList();renderList();offerUndo('Charge supprimée',snap);
 }
 
 let payrollEntryId=null;
@@ -2128,15 +2187,32 @@ function buildPinPad(){
   }).join('');
 }
 function renderPinDots(){const d=document.getElementById('pinDots');if(!d)return;d.innerHTML=[0,1,2,3].map(i=>'<div class="pin-dot'+(i<pinBuffer.length?' filled':'')+'"></div>').join('');}
+function pinLockInfo(){try{return JSON.parse(localStorage.getItem('tirelire.pinfail')||'{}');}catch(e){return {};}}
+function pinLockLeft(){const f=pinLockInfo();return Math.max(0,Math.ceil(((f.until||0)-Date.now())/1000));}
+var pinLockTimer=null;
+function renderPinLock(){
+  const m=document.getElementById('pinMsg');if(!m)return;
+  const left=pinLockLeft();
+  if(left>0){m.textContent='Trop d\'essais. Réessayez dans '+(left>=60?Math.ceil(left/60)+' min':left+' s')+'.';clearTimeout(pinLockTimer);pinLockTimer=setTimeout(renderPinLock,1000);}
+  else{const f=pinLockInfo();m.textContent=(f.n>0&&f.n%5!==0)?(5-f.n%5)+' essai'+((5-f.n%5)>1?'s':'')+' restant'+((5-f.n%5)>1?'s':'')+' avant blocage':'';}
+}
+function pinFailed(){
+  const f=pinLockInfo(),n=(f.n||0)+1,o={n:n,until:0};
+  if(n%5===0){const lvl=Math.floor(n/5)-1;o.until=Date.now()+Math.min(900,30*Math.pow(2,lvl))*1000;}
+  try{localStorage.setItem('tirelire.pinfail',JSON.stringify(o));}catch(e){}
+  renderPinLock();
+}
+function pinSucceeded(){try{localStorage.removeItem('tirelire.pinfail');}catch(e){}renderPinLock();}
 function pressPinKey(k){
+  if(pinLockLeft()>0){renderPinLock();return;}
   if(k==='del'){pinBuffer=pinBuffer.slice(0,-1);renderPinDots();return;}
   if(pinBuffer.length>=4)return;
   pinBuffer+=k;renderPinDots();buzz(6);
   if(pinBuffer.length===4){
     setTimeout(async()=>{
       const h=await hashPin(pinBuffer);
-      if(state.settings.pinEnabled&&pinBuffer.length===4&&h===state.settings.pin){buzz([15,30,25]);hideLock();pinBuffer='';renderPinDots();setTimeout(showApp,300);}
-      else{buzz(60);pinBuffer='';renderPinDots();const d=document.getElementById('pinDots');if(d){d.classList.add('shake');setTimeout(()=>d.classList.remove('shake'),420);}}
+      if(state.settings.pinEnabled&&pinBuffer.length===4&&h===state.settings.pin){pinSucceeded();buzz([15,30,25]);hideLock();pinBuffer='';renderPinDots();setTimeout(showApp,300);}
+      else{pinFailed();buzz(60);pinBuffer='';renderPinDots();const d=document.getElementById('pinDots');if(d){d.classList.add('shake');setTimeout(()=>d.classList.remove('shake'),420);}}
     },180);
   }
 }
@@ -3020,7 +3096,8 @@ async function onCashRow(id){
     const c=await askModal({title:'Supprimer cette ligne ?',msg:act+'\n\nLe solde de la caisse sera recalculé.',okLabel:'Supprimer',okTone:'danger'});
     if(!c||!c.ok)return;
     if(e.amount>0&&cashBalance()-e.amount<0){await infoModal('Suppression impossible','Cet argent a déjà été utilisé (dépense ou répartition). Disponible : '+money(cashBalance())+'.');return;}
-    removeCash(e.id);save();refreshCash();showToast('Ligne supprimée');
+    const snap=takeSnap();
+    removeCash(e.id);save();refreshCash();offerUndo('Ligne supprimée',snap);
   }
 }
 
@@ -3181,8 +3258,9 @@ function initLongPress(){
 }
 
 /* ═══════ v3.0 : NOUVEAUTÉS, À PROPOS, SPLASH À LA REPRISE ═══════ */
-const APP_VERSION='4.3';
+const APP_VERSION='4.4';
 const CHANGELOG=[
+  {v:'4.4',t:'Robustesse et sécurité',i:[['n','Alerte claire si l\'enregistrement échoue (stockage plein ou bloqué), avec export immédiat'],['n','Message d\'erreur avec export des données au lieu d\'un écran figé'],['n','Annuler après une suppression (projet, charge, paie, tag, mouvement, ligne de caisse)'],['n','Code PIN : blocage temporaire après 5 essais ratés'],['n','Protection renforcée du site (CSP) et icône Android adaptative'],['f','Droits de la base en ligne resserrés (script 04)']]},
   {v:'4.3',t:'Suivi des charges',i:[['n','Écran Charges : jauge du pourcentage de charges gérées avec la dernière paie, charges gérées et à gérer'],['n','Touchez une charge à gérer pour la régler en tenant compte de la caisse'],['n','Charge réglée partiellement (ex. 10 000 F au lieu de 25 000 F) : le reste à gérer reste affiché'],['n','Tuile Charges de l\'accueil : nombre de charges à gérer']]},
   {v:'4.2',t:'Versements Mobile Money',i:[['n','Participants : numéros MTN/Orange du projet visibles dans l\'app, puis « J\'ai versé » avec l\'ID de transaction'],['n','Créateur : liste des versements à valider ou refuser (avec motif), pastille sur l\'accueil'],['n','Un versement validé entre dans votre caisse puis dans le projet, sans double comptage'],['n','Page publique : contributions validées par membre']]},
   {v:'4.1',t:'Projets partagés',i:[['n','Partagez un projet : un lien personnalisé et un QR code mènent à une page publique qui montre l\'avancement'],['n','Choisissez vos comptes Mobile Money (MTN, Orange) : visibles seulement par les participants'],['n','« Participer » depuis le lien ajoute le projet à vos projets partagés (compte requis)'],['n','Nouvelle tuile « Projets partagés » sur l\'accueil (visible une fois la synchronisation en ligne configurée)']]},
@@ -4669,11 +4747,12 @@ async function deleteTag(){
   const n=state.projects.filter(p=>p.tagId===t.id).length;
   const r=await askModal({title:'Supprimer « '+t.name+' » ?',msg:n>0?n+' projet'+(n>1?'s':'')+' ser'+(n>1?'ont':'a')+' conservé'+(n>1?'s':'')+(n>1?'':'')+', sans tag.':'Ce tag n\'est utilisé par aucun projet.',okLabel:'Supprimer',okTone:'danger'});
   if(!r||!r.ok)return;
+  const snap=takeSnap();
   state.projects.forEach(p=>{if(p.tagId===t.id)p.tagId=null;});
   if(projectTagId===t.id)projectTagId=null;
   openTags.delete(t.id);
   state.tags=state.tags.filter(x=>x.id!==t.id);
-  save();closeSheet('tagSheet');renderTagsSettings();renderProjectTagPicker();renderList();showToast('Tag supprimé');
+  save();closeSheet('tagSheet');renderTagsSettings();renderProjectTagPicker();renderList();offerUndo('Tag supprimé',snap);
 }
 
 /* ═══════ HISTORIQUE DES PAIES (plein écran) ═══════ */
@@ -4701,11 +4780,12 @@ async function deletePayroll(id){
   const dateStr=isNaN(d)?'':d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
   const r=await askModal({title:'Supprimer la paie',msg:'Paie du '+dateStr+' ('+money(pr.salary)+').\n\n"Supprimer" annule en plus les versements créés dans les projets.',okLabel:'Supprimer avec versements',cancelLabel:'Supprimer sans les versements',okTone:'danger'});
   if(!r)return;
+  const snap=takeSnap();
   let removed=0;
   if(r.ok){removed=revertPayroll(pr);const en=pr.cashId?cashOf(pr.cashId):null;if(en){en.managed=false;en.payrollId=null;}}
   state.payrolls=state.payrolls.filter(x=>x.id!==id);
   save();renderPaiesScreen();renderList();
-  showToast(removed>0?('Paie supprimée · '+removed+' versement(s) annulé(s)'):'Paie supprimée');
+  offerUndo(removed>0?('Paie supprimée · '+removed+' versement(s) annulé(s)'):'Paie supprimée',snap);
 }
 function renderPaiesScreen(){
   const el=document.getElementById('paiesBody');if(!el)return;
@@ -4773,9 +4853,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     const p=getProject(currentProjectId);if(!p)return;
     const r=await askModal({title:'Supprimer le projet',msg:'« '+p.name+' » et tout son historique ('+money(balance(p))+' épargnés) seront supprimés définitivement.'+(balance(p)>0?'\n\nLes '+money(balance(p))+' reviennent dans la caisse.':''),okLabel:'Supprimer',okTone:'danger'});
     if(!r||!r.ok)return;
+    const snap=takeSnap();
     const backBal=balance(p);
     if(backBal>0)addCash({kind:'project',amount:backBal,note:'Projet supprimé',ref:p.name});
-    state.projects=state.projects.filter(x=>x.id!==p.id);save();closeDetail();showToast('Projet supprimé'+(backBal>0?' · '+money(backBal)+' dans la caisse':''));
+    state.projects=state.projects.filter(x=>x.id!==p.id);save();closeDetail();offerUndo('Projet supprimé'+(backBal>0?' · '+money(backBal)+' dans la caisse':''),snap);
   });
   document.getElementById('editBtn').addEventListener('click',()=>openProjectSheet(true));
   document.getElementById('dBody').addEventListener('click',async e=>{
@@ -4819,12 +4900,13 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(r.click){
       const c=await askModal({title:'Supprimer le mouvement',msg:desc+'.\n\nCette action est définitive.',okLabel:'Supprimer',okTone:'danger'});
       if(!c||!c.ok)return;
+      const snap=takeSnap();
       if(t.cashId){
         const ce=cashOf(t.cashId);
         if(ce&&cashBalance()-ce.amount<0){await infoModal('Suppression impossible',"Cette somme est déjà sortie de la caisse (dépense ou répartition). Supprimez d'abord les sorties concernées.");return;}
         removeCash(t.cashId);
       }
-      p.transactions=p.transactions.filter(x=>x.id!==t.id);save();renderDetail();showToast('Mouvement supprimé');
+      p.transactions=p.transactions.filter(x=>x.id!==t.id);save();renderDetail();offerUndo('Mouvement supprimé',snap);
     }
   });
   document.getElementById('btnAdd').addEventListener('click',()=>openTxSheet('in'));
@@ -4875,6 +4957,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('chargesBtn').addEventListener('click',()=>openChargesSheet('charges'));
 
   document.getElementById('addChargeBtn').addEventListener('click',()=>openChargeSheet(null));
+  document.getElementById('undoBtn').addEventListener('click',doUndo);
   document.getElementById('chargesTrack').addEventListener('click',e=>{const b=e.target.closest('[data-settle]');if(b)openSettle(b.dataset.settle);});
   document.getElementById('stAmount').addEventListener('input',updateSettle);
   document.getElementById('stChips').addEventListener('click',e=>{const b=e.target.closest('[data-stamt]');if(b){document.getElementById('stAmount').value=fmt(Number(b.dataset.stamt));updateSettle();}});
